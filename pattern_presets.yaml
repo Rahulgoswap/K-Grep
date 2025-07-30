@@ -1,0 +1,67 @@
+# Preset Pattern Library for Common Logging Frameworks
+presets:
+  spring_boot_default:
+    name: "Spring Boot Default Logging"
+    patterns:
+      request_start: 
+        - "\\[(\\w+(-\\w+)*)]\\s+(?:INFO|DEBUG)\\s+.*REQUEST:\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+        - "Started\\s+(GET|POST|PUT|DELETE|PATCH)\\s+\"([^\"]+)\""
+      request_end:
+        - "\\[(\\w+(-\\w+)*)]\\s+(?:INFO|DEBUG)\\s+.*RESPONSE:\\s+(\\d{3}).*?(?:(\\d+)ms)?"
+        - "Completed\\s+(\\d{3}).*?in\\s+(\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+        - "requestId[=:]\\s*([\\w-]+)"
+        - "X-Request-ID[=:]\\s*([\\w-]+)"
+    filters:
+      security_filter: "SecurityFilter|AuthenticationFilter|AuthorizationFilter"
+      cors_filter: "CorsFilter|CrossOriginFilter"
+      tainting_filter: "TaintingFilter|DataTaintFilter"
+      logging_filter: "LoggingFilter|RequestLoggingFilter"
+    aop_markers:
+      execution_time: "@Timed|@LogExecutionTime|execution time:|took\\s+\\d+ms"
+      method_entry: "@Before|entering method"
+      method_exit: "@After|exiting method"
+
+  logback_json:
+    name: "Logback JSON Format"
+    patterns:
+      request_start:
+        - '"level"\\s*:\\s*"(?:INFO|DEBUG)".*?"message"\\s*:\\s*".*?REQUEST.*?(GET|POST|PUT|DELETE|PATCH).*?([^"]+)"'
+      request_end:
+        - '"level"\\s*:\\s*"(?:INFO|DEBUG)".*?"message"\\s*:\\s*".*?RESPONSE.*?(\\d{3})"'
+      request_id_extractors:
+        - '"requestId"\\s*:\\s*"([^"]+)"'
+        - '"traceId"\\s*:\\s*"([^"]+)"'
+
+  custom_microservice:
+    name: "Custom Microservice Pattern"
+    patterns:
+      request_start:
+        - "\\[([\\w-]+)]\\s+REQUEST\\s+(\\w+)\\s+([^\\s]+)\\s+from\\s+([^\\s]+)"
+      request_end:
+        - "\\[([\\w-]+)]\\s+RESPONSE\\s+(\\d{3})\\s+in\\s+(\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+
+common_patterns:
+  timestamp_formats:
+    - "\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d{3}"
+    - "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z?"
+  http_methods:
+    - "GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS"
+  status_codes:
+    success: "2\\d{2}"
+    client_error: "4\\d{2}"
+    server_error: "5\\d{2}"
+  
+# Token management for MCP integration
+mcp_config:
+  token_limits:
+    max_tokens_per_request: 4000
+    max_context_lines: 50
+    chunk_size: 1000
+  optimization:
+    enable_summarization: true
+    sample_representative_logs: true
+    max_analysis_duration: 60  # seconds

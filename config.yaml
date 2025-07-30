@@ -1,0 +1,70 @@
+# API Log Comparison Tool Configuration
+comparison:
+  # Required: Pod configurations
+  pods:
+    pod1:
+      name: "service-a-pod-xyz123"
+      namespace: "default"
+      container: "service-a"
+    pod2:
+      name: "service-b-pod-abc456"
+      namespace: "default"
+      container: "service-b"
+  
+  # Required: APIs to compare
+  apis:
+    - endpoint: "/api/v1/users"
+      methods: ["GET", "POST"]
+    - endpoint: "/api/v1/orders"
+      methods: ["GET", "POST", "PUT"]
+    - endpoint: "/api/v1/products/{id}"
+      methods: ["GET"]
+  
+  # Optional: Status codes to compare (defaults to 2xx priority)
+  status_codes:
+    priority: ["2xx"]  # Primary comparison
+    include: ["4xx", "5xx"]  # Optional additional comparisons
+  
+  # Hybrid pattern configuration
+  log_patterns:
+    preset: "spring_boot_default"  # From pattern_presets.yaml
+    custom_overrides:
+      request_start: []  # Override if needed
+      request_end: []
+      request_id_extractors: []
+    
+    # Optional: Logback configuration paths for advanced parsing
+    logback:
+      pod1_path: "/app/config/logback-spring.xml"
+      pod2_path: "/app/config/logback-spring.xml"
+    
+    # MCP integration for complex projects
+    mcp_integration:
+      enabled: false  # Set to true for complex Spring projects
+      server_endpoint: "http://localhost:8080/mcp"
+      project_paths:
+        pod1: "/path/to/service-a-project"
+        pod2: "/path/to/service-b-project"
+      token_management:
+        max_tokens_per_analysis: 4000
+        enable_chunking: true
+        summarize_patterns: true
+
+# Output configuration
+output:
+  format: "json"
+  file: "api_comparison_results.json"
+  include_raw_logs: false
+  
+# Tool behavior settings
+settings:
+  timeout_seconds: 300
+  max_log_lines: 10000
+  learning_mode:
+    enabled: true
+    sample_duration: 30  # seconds to analyze for pattern learning
+  request_id_patterns:
+    - "requestId"
+    - "request-id" 
+    - "X-Request-ID"
+    - "traceId"
