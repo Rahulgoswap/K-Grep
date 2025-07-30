@@ -33,10 +33,17 @@ comparison:
       request_end: []
       request_id_extractors: []
     
-    # Optional: Logback configuration paths for advanced parsing
+    # Logback configuration control
     logback:
-      pod1_path: "/app/config/logback-spring.xml"
-      pod2_path: "/app/config/logback-spring.xml"
+      enabled: true  # Set to false for non-Java services or services without logback
+      required: false  # Set to true if logback parsing is mandatory for this comparison
+      pod1:
+        enabled: true  # Per-pod logback control
+        path: "/app/config/logback-spring.xml"
+      pod2:
+        enabled: true
+        path: "/app/config/logback-spring.xml"
+      fallback_behavior: "warn"  # Options: "warn", "error", "ignore"
     
     # MCP integration for complex projects
     mcp_integration:

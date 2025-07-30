@@ -5,6 +5,8 @@ A comprehensive tool for comparing API request/response logs between two Kuberne
 ## Features
 
 - **Hybrid Pattern Matching**: Combines preset patterns, custom overrides, and optional MCP integration
+- **Optional Logback Support**: Configurable logback parsing for Java services, with graceful fallback for non-Java services
+- **Multi-Framework Support**: Built-in patterns for Spring Boot, Node.js, Python Flask, Go Gin, and generic Docker containers
 - **Request/Response Correlation**: Tracks async logs using request IDs
 - **Status Code Prioritization**: Compares 2xx responses first, with configurable additional status codes
 - **Token Limit Management**: Efficient MCP integration with chunking and summarization
@@ -111,9 +113,46 @@ python api_log_comparator.py --config config.yaml --verbose
 
 ### Available Presets
 
-1. **spring_boot_default**: Standard Spring Boot logging patterns
-2. **logback_json**: JSON-formatted logback patterns
-3. **custom_microservice**: Custom microservice patterns
+1. **spring_boot_default**: Standard Spring Boot logging patterns (Java)
+2. **logback_json**: JSON-formatted logback patterns (Java)
+3. **nodejs_express**: Node.js Express application patterns
+4. **python_flask**: Python Flask application patterns
+5. **go_gin**: Go Gin framework patterns
+6. **docker_container**: Generic Docker container log patterns
+7. **custom_microservice**: Custom microservice patterns
+
+### Logback Configuration Control
+
+Control logback parsing behavior per service type:
+
+```yaml
+comparison:
+  log_patterns:
+    preset: "nodejs_express"  # Non-Java service
+    
+    # Logback configuration control
+    logback:
+      enabled: false          # Disable for non-Java services
+      required: false         # Not mandatory
+      pod1:
+        enabled: false        # Per-pod control
+        path: ""
+      pod2:
+        enabled: false
+        path: ""
+      fallback_behavior: "ignore"  # Options: "warn", "error", "ignore"
+```
+
+#### Configuration Options
+
+- **enabled**: Global logback parsing toggle
+- **required**: Make logback parsing mandatory (fails if parsing fails)
+- **pod1/pod2.enabled**: Per-pod logback control
+- **pod1/pod2.path**: Path to logback configuration file
+- **fallback_behavior**: How to handle logback parsing failures
+  - `"warn"`: Log warning and continue (default)
+  - `"error"`: Log error and continue
+  - `"ignore"`: Silent fallback
 
 ### Creating Custom Patterns
 

@@ -44,6 +44,69 @@ presets:
       request_id_extractors:
         - "\\[([\\w-]+)]"
 
+  nodejs_express:
+    name: "Node.js Express Application"
+    patterns:
+      request_start:
+        - "\\[([\\w-]+)]\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+).*"
+        - "\\[(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)]\\s+\\[([\\w-]+)]\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+      request_end:
+        - "\\[([\\w-]+)]\\s+\\[(\\d{3})]\\s+.*?(\\d+)ms"
+        - "\\[(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)]\\s+\\[([\\w-]+)]\\s+Response\\s+(\\d{3}).*?(\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+        - "requestId[=:]\\s*([\\w-]+)"
+    filters:
+      cors_middleware: "cors|CORS"
+      auth_middleware: "auth|passport|jwt"
+      logging_middleware: "morgan|winston"
+
+  python_flask:
+    name: "Python Flask Application"  
+    patterns:
+      request_start:
+        - "\\[([\\w-]+)]\\s+\\[\\w+]\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+        - "(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2},\\d{3}).*?\\[([\\w-]+)].*?(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+      request_end:
+        - "\\[([\\w-]+)]\\s+\\[\\w+]\\s+Response\\s+(\\d{3}).*?(\\d+)ms"
+        - "(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2},\\d{3}).*?\\[([\\w-]+)].*?Response\\s+(\\d{3}).*?(\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+        - "request_id[=:]\\s*([\\w-]+)"
+    filters:
+      auth_decorator: "@auth|@login_required"
+      rate_limit: "@limiter|rate_limit"
+
+  go_gin:
+    name: "Go Gin Framework"
+    patterns:
+      request_start:
+        - "\\[([\\w-]+)]\\s+\\[GIN]\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+        - "(\\d{4}/\\d{2}/\\d{2}\\s+\\d{2}:\\d{2}:\\d{2})\\s+\\[([\\w-]+)]\\s+(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+      request_end:
+        - "\\[([\\w-]+)]\\s+\\[GIN]\\s+(\\d{3})\\s+.*?(\\d+)ms"
+        - "(\\d{4}/\\d{2}/\\d{2}\\s+\\d{2}:\\d{2}:\\d{2})\\s+\\[([\\w-]+)]\\s+(\\d{3})\\s+.*?(\\d+\\.\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+        - "RequestID[=:]\\s*([\\w-]+)"
+    filters:
+      middleware: "middleware|handler"
+      auth_middleware: "AuthMiddleware|JWTMiddleware"
+
+  docker_container:
+    name: "Generic Docker Container Logs"
+    patterns:
+      request_start:
+        - "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)\\s+\\[([\\w-]+)].*?(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+        - "\\[([\\w-]+)]\\s+.*?REQUEST.*?(GET|POST|PUT|DELETE|PATCH)\\s+([^\\s]+)"
+      request_end:
+        - "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)\\s+\\[([\\w-]+)].*?RESPONSE\\s+(\\d{3}).*?(\\d+)ms"
+        - "\\[([\\w-]+)]\\s+.*?RESPONSE\\s+(\\d{3}).*?(\\d+)ms"
+      request_id_extractors:
+        - "\\[([\\w-]+)]"
+        - "trace[_-]?id[=:]\\s*([\\w-]+)"
+        - "correlation[_-]?id[=:]\\s*([\\w-]+)"
+
 common_patterns:
   timestamp_formats:
     - "\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d{3}"

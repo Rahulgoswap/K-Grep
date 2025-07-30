@@ -55,6 +55,7 @@ class PatternManager:
     
     def __init__(self, config: Dict[str, Any]):
         self.config = config
+        self.logback_config = config.get('comparison', {}).get('log_patterns', {}).get('logback', {})
         self.patterns = self._load_patterns()
         self.mcp_enabled = config.get('comparison', {}).get('log_patterns', {}).get('mcp_integration', {}).get('enabled', False)
     
@@ -84,6 +85,69 @@ class PatternManager:
     
     def get_request_id_patterns(self) -> List[str]:
         return self.patterns['patterns']['request_id_extractors']
+    
+    def is_logback_enabled(self, pod_key: str = None) -> bool:
+        """Check if logback parsing is enabled globally or for specific pod"""
+        global_enabled = self.logback_config.get('enabled', True)
+        
+        if pod_key and pod_key in self.logback_config:
+            pod_config = self.logback_config[pod_key]
+            return pod_config.get('enabled', global_enabled)
+        
+        return global_enabled
+    
+    def is_logback_required(self) -> bool:
+        """Check if logback parsing is required"""
+        return self.logback_config.get('required', False)
+    
+    def get_logback_path(self, pod_key: str) -> Optional[str]:
+        """Get logback configuration path for specific pod"""
+        if not self.is_logback_enabled(pod_key):
+            return None
+        
+        if pod_key in self.logback_config:
+            return self.logback_config[pod_key].get('path')
+        
+        return None
+    
+    def get_logback_fallback_behavior(self) -> str:
+        """Get fallback behavior when logback parsing fails"""
+        return self.logback_config.get('fallback_behavior', 'warn')
+    
+    def handle_logback_parsing(self, pod_key: str) -> Dict[str, str]:
+        """Handle logback parsing with optionality controls"""
+        if not self.is_logback_enabled(pod_key):
+            logger.debug(f"Logback parsing disabled for {pod_key}")
+            return {}
+        
+        logback_path = self.get_logback_path(pod_key)
+        if not logback_path:
+            message = f"No logback path configured for {pod_key}"
+            if self.is_logback_required():
+                logger.error(message)
+                raise ValueError(message)
+            else:
+                logger.warning(message)
+                return {}
+        
+        try:
+            patterns = LogbackParser.parse_logback_config(logback_path)
+            if not patterns and self.is_logback_required():
+                raise ValueError(f"Failed to parse required logback config for {pod_key}")
+            
+            return patterns
+        except Exception as e:
+            fallback = self.get_logback_fallback_behavior()
+            message = f"Logback parsing failed for {pod_key}: {e}"
+            
+            if fallback == "error" or self.is_logback_required():
+                logger.error(message)
+                raise
+            elif fallback == "warn":
+                logger.warning(message)
+            # fallback == "ignore" logs nothing
+            
+            return {}
 
 class LogbackParser:
     """Parses logback configuration to understand logging patterns"""
@@ -486,6 +550,21 @@ class APILogComparator:
     async def run_comparison(self) -> Dict[str, Any]:
         """Run the complete comparison process"""
         logger.info("Starting API log comparison...")
+        
+        # Handle logback parsing for each pod based on configuration
+        logback_patterns = {}
+        for pod_key in ['pod1', 'pod2']:
+            try:
+                patterns = self.pattern_manager.handle_logback_parsing(pod_key)
+                if patterns:
+                    logback_patterns[pod_key] = patterns
+                    logger.info(f"Successfully parsed logback config for {pod_key}")
+                else:
+                    logger.info(f"No logback patterns found for {pod_key} (may be disabled or unavailable)")
+            except Exception as e:
+                logger.error(f"Logback parsing failed for {pod_key}: {e}")
+                if self.pattern_manager.is_logback_required():
+                    raise
         
         # Initialize MCP patterns if enabled
         if self.mcp_integration.enabled:
